@@ -845,8 +845,65 @@
       }
       function soundToggle(btn) {
         soundOn = !soundOn;
-        btn.textContent = "音：" + (soundOn ? "オン" : "オフ");
+        ["btn-host-sound", "btn-player-sound", "btn-test-sound"].forEach(function (id) {
+          $(id).textContent = "音：" + (soundOn ? "オン" : "オフ");
+        });
         if (soundOn) ensureAudio();
+      }
+      /* Tap effect: a short bouquet-pop on every 連打 tap. The pitch climbs
+         a pentatonic scale as the count grows, with a little sparkle every
+         10 taps, so fast tapping sounds musical instead of harsh. Synthesized
+         with WebAudio — no audio file needed, so the single HTML still works
+         when hosted on its own. */
+      var TAP_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+      var lastTapSoundAt = 0, tapNoiseBuffer = null;
+      function tapSound(count, minIntervalMs, volumeScale, milestone) {
+        ensureAudio();
+        if (!soundOn || !audioCtx) return;
+        var nowMs = Date.now();
+        if (nowMs - lastTapSoundAt < (minIntervalMs || 30)) return;
+        lastTapSoundAt = nowMs;
+        var t = audioCtx.currentTime;
+        var vol = volumeScale || 1;
+        var freq = TAP_SCALE[Math.abs(count - 1) % TAP_SCALE.length];
+        /* main pop: pitch drops quickly into the note */
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(freq * 1.45, t);
+        o.frequency.exponentialRampToValueAtTime(freq, t + 0.045);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22 * vol, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + 0.13);
+        /* soft bell harmonic on top */
+        var o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
+        o2.type = "sine";
+        o2.frequency.value = freq * 2;
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.exponentialRampToValueAtTime(0.07 * vol, t + 0.006);
+        g2.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        o2.connect(g2); g2.connect(audioCtx.destination);
+        o2.start(t); o2.stop(t + 0.18);
+        /* tiny whoosh, like the bouquet leaving her hand */
+        if (!tapNoiseBuffer) {
+          tapNoiseBuffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.09), audioCtx.sampleRate);
+          var data = tapNoiseBuffer.getChannelData(0);
+          for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+        }
+        var src = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), ng = audioCtx.createGain();
+        src.buffer = tapNoiseBuffer;
+        bp.type = "bandpass"; bp.Q.value = 1.1;
+        bp.frequency.setValueAtTime(900, t);
+        bp.frequency.exponentialRampToValueAtTime(2400, t + 0.07);
+        ng.gain.setValueAtTime(0.05 * vol, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        src.connect(bp); bp.connect(ng); ng.connect(audioCtx.destination);
+        src.start(t);
+        if (milestone && count > 0 && count % 10 === 0) {
+          beep(1567.98, 0.16, 0.03);
+          beep(2093.0, 0.2, 0.1);
+        }
       }
 
       /* ---------- confetti ---------- */
@@ -1019,7 +1076,7 @@
       function newHostState(room) {
         return {
           room: room, phase: "lobby", round: 1, startAt: 0, duration: 10,
-          players: {},
+          players: {}, soundTick: 0,
           mqtt: null, peer: null, conns: {}, timers: [],
           mqttOk: false, peerOk: false, joinUrl: ""
         };
@@ -1071,6 +1128,12 @@
           var s = Math.max(0, Math.floor(Number(msg.score) || 0));
           var increased = s > host.players[msg.pid].score;
           if (increased) host.players[msg.pid].score = s;
+          /* Venue-side effect: a soft pop as taps come in, throttled so a
+             room full of players stays a rhythm, not a racket. */
+          if (increased && host.phase === "playing") {
+            host.soundTick += 1;
+            tapSound(host.soundTick, 110, 0.45, false);
+          }
           if (host.phase === "playing" || host.phase === "countdown") hostRender();
           else if (host.phase === "finished" && increased) {
             /* Late final counts still update the announced result. */
@@ -1597,6 +1660,7 @@
         if (now < player.startAt || now > player.startAt + player.duration * 1000) return;
         player.count += 1;
         playerShowCount();
+        tapSound(player.count, 30, 1, true);
         tossBouquet();
         tapBtn.classList.add("hit");
         setTimeout(function () { tapBtn.classList.remove("hit"); }, 60);
@@ -1783,6 +1847,7 @@
         if (now < test.startAt || now > test.startAt + test.duration * 1000) return;
         test.count += 1;
         testShowCount();
+        tapSound(test.count, 30, 1, true);
         tossBouquet();
         testTapBtn.classList.add("hit");
         setTimeout(function () { testTapBtn.classList.remove("hit"); }, 60);
