@@ -1,0 +1,1868 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>連打ゲーム</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e8f6ec;
+        --bg2: #a9d18e;
+        --sky-top: #a5d6f2;
+        --sky-bottom: #eef8ec;
+        --sun: #ffd66e;
+        --cloud: #ffffff;
+        --hill-back: #a9d18e;
+        --grass: #79b657;
+        --grass-light: #97cc72;
+        --grass-dark: #4e8f3e;
+        --bush: #5da24c;
+        --surface: #fffef9;
+        --surface2: #eef5e2;
+        --ink: #33302a;
+        --ink-soft: #5c6852;
+        --gold: #b8862f;
+        --gold-bright: #d9a94a;
+        --rose: #c4527a;
+        --line: #cfe0bd;
+        --ok: #2e8b57;
+        --ng: #c0392b;
+        --shadow: 0 10px 30px rgba(46, 84, 40, .18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #2c3d55;
+          --bg2: #2c5233;
+          --sky-top: #121b36;
+          --sky-bottom: #2c3d55;
+          --sun: #f4ecd9;
+          --cloud: #33415e;
+          --hill-back: #2c5233;
+          --grass: #2e6338;
+          --grass-light: #387544;
+          --grass-dark: #1c4224;
+          --bush: #265231;
+          --surface: #243528;
+          --surface2: #2c4230;
+          --ink: #f4ecd9;
+          --ink-soft: #c9d6bf;
+          --gold: #d9a94a;
+          --gold-bright: #eec26e;
+          --rose: #e58aa5;
+          --line: #3f5c42;
+          --ok: #5fce8f;
+          --ng: #ff8a7a;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        min-height: 100dvh;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* Garden: sky over a lawn, always behind the game */
+      #garden-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+      #garden-bg svg { width: 100%; height: 100%; display: block; }
+      .sky-stop-a { stop-color: var(--sky-top); }
+      .sky-stop-b { stop-color: var(--sky-bottom); }
+      .lawn-stop-a { stop-color: var(--grass-light); }
+      .lawn-stop-b { stop-color: var(--grass); }
+      .garden-cloud { fill: var(--cloud); }
+      .garden-sun { fill: var(--sun); }
+      .garden-hill { fill: var(--hill-back); }
+      .garden-bush { fill: var(--bush); }
+      .garden-trunk { fill: #7a5230; }
+      .garden-blade { stroke: var(--grass-dark); fill: none; stroke-linecap: round; }
+      .wrap { position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding: 20px 16px 190px; }
+      @media (max-width: 560px) { .wrap { padding-bottom: 150px; } }
+      .serif { font-family: "Shippori Mincho B1", "Hiragino Mincho ProN", serif; }
+      header.top { text-align: center; padding: 10px 0 4px; }
+      header.top .orn { color: var(--gold); letter-spacing: .5em; font-size: .8rem; }
+      header.top h1 { margin: 4px 0 2px; font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; }
+      header.top p { margin: 0; color: var(--ink-soft); font-weight: 700; }
+      .rule { display: flex; align-items: center; gap: 12px; margin: 16px auto 22px; max-width: 520px; color: var(--gold); }
+      .rule::before, .rule::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+      .rule span { font-size: .9rem; }
+      .hidden { display: none !important; }
+
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+        box-shadow: var(--shadow); padding: 22px;
+      }
+      .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 980px; margin: 0 auto; }
+      @media (max-width: 860px) { .choices { grid-template-columns: 1fr; max-width: 560px; } }
+      .choice {
+        text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+        box-shadow: var(--shadow); padding: 24px 22px; transition: transform .15s ease, border-color .15s ease;
+      }
+      .choice:hover { transform: translateY(-2px); border-color: var(--gold); }
+      .choice .big { font-size: 1.45rem; font-weight: 900; display: block; margin-bottom: 6px; }
+      .choice .desc { color: var(--ink-soft); font-weight: 700; line-height: 1.6; font-size: .95rem; }
+      .choice .tag {
+        display: inline-block; font-size: .78rem; font-weight: 900; color: var(--gold);
+        border: 1px solid var(--gold); border-radius: 999px; padding: 2px 10px; margin-bottom: 12px;
+      }
+      .howto { max-width: 760px; margin: 22px auto 0; line-height: 1.9; font-weight: 700; color: var(--ink-soft); }
+      .howto ol { margin: 8px 0 0; padding-left: 1.4em; }
+      .howto h2 { color: var(--ink); font-size: 1.05rem; margin: 0; }
+
+      label.f { display: block; font-weight: 900; margin: 14px 0 6px; }
+      input[type="text"], input[type="url"] {
+        width: 100%; font: inherit; font-weight: 700; color: var(--ink);
+        background: var(--surface2); border: 1.5px solid var(--line); border-radius: 12px;
+        padding: 12px 14px; outline: none;
+      }
+      input:focus { border-color: var(--gold); }
+      input.code-input { text-transform: uppercase; letter-spacing: .35em; font-size: 1.3rem; text-align: center; }
+      .btn {
+        font: inherit; font-weight: 900; cursor: pointer; border-radius: 999px;
+        border: 1.5px solid var(--gold); padding: 12px 26px; font-size: 1.05rem;
+        background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: #2b1e05;
+        box-shadow: 0 6px 18px rgba(184, 134, 47, .35); transition: transform .12s ease, opacity .12s ease;
+      }
+      .btn:hover { transform: translateY(-1px); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+      .btn.sub { background: transparent; color: var(--ink); border-color: var(--line); box-shadow: none; }
+      .btn.rose { background: linear-gradient(180deg, #e58aa5, var(--rose)); border-color: var(--rose); color: #fff; }
+      .btn.wide { width: 100%; padding: 16px; font-size: 1.2rem; }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .row.center { justify-content: center; }
+      .muted { color: var(--ink-soft); font-weight: 700; }
+      .small { font-size: .85rem; }
+
+      .status { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; font-weight: 900; color: var(--ink-soft); }
+      .status .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ng); margin-right: 5px; vertical-align: 1px; }
+      .status .on .dot { background: var(--ok); }
+
+      /* Host */
+      .host-grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+      @media (max-width: 820px) { .host-grid { grid-template-columns: 1fr; } }
+      .room-code { font-size: clamp(2.4rem, 8vw, 3.4rem); font-weight: 900; letter-spacing: .18em; text-align: center; margin: 2px 0; font-variant-numeric: tabular-nums; }
+      .qr-box { background: #fff; border-radius: 16px; padding: 14px; margin: 12px auto; width: min(300px, 80vw); aspect-ratio: 1; display: grid; place-items: center; cursor: zoom-in; }
+      .qr-box svg { width: 100%; height: 100%; display: block; }
+      .qr-empty { color: #5d5178; font-weight: 700; text-align: center; line-height: 1.7; padding: 10px; font-size: .92rem; }
+      .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+      .seg button {
+        font: inherit; font-weight: 900; cursor: pointer; border-radius: 999px; padding: 8px 18px;
+        border: 1.5px solid var(--line); background: var(--surface2); color: var(--ink);
+      }
+      .seg button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: #2b1e05; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip { background: var(--surface2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; font-weight: 900; }
+      .phase-banner { text-align: center; font-size: clamp(1.4rem, 4.5vw, 2.1rem); font-weight: 900; margin: 4px 0 12px; }
+      .timer-num { font-variant-numeric: tabular-nums; color: var(--rose); }
+      details.how { margin-top: 16px; line-height: 1.9; font-weight: 700; color: var(--ink-soft); }
+      details.how summary { cursor: pointer; font-weight: 900; color: var(--ink); }
+      details.how ol { padding-left: 1.4em; margin: 8px 0; }
+
+      /* Ranking / podium */
+      .rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .rank-list li {
+        display: flex; align-items: center; gap: 12px; background: var(--surface2);
+        border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; font-weight: 900;
+      }
+      .rank-list li.me { border-color: var(--rose); }
+      .medal {
+        flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+        background: var(--surface); border: 1.5px solid var(--line); font-size: .95rem;
+      }
+      .medal.m1 { background: linear-gradient(180deg, #f2d07e, #c99a35); color: #3a2a05; border-color: #c99a35; }
+      .medal.m2 { background: linear-gradient(180deg, #e8e8ee, #b9b9c6); color: #33333d; border-color: #b9b9c6; }
+      .medal.m3 { background: linear-gradient(180deg, #e8b48c, #b87333); color: #3d2005; border-color: #b87333; }
+      .rank-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .rank-score { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+      .rank-score small { font-size: .75rem; color: var(--ink-soft); margin-left: 2px; }
+      .podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 10px 0 20px; }
+      .pod { text-align: center; width: min(150px, 30vw); }
+      .pod .pod-name { font-weight: 900; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .pod .pod-score { font-weight: 900; color: var(--rose); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+      .pod .pod-bar {
+        margin-top: 6px; border-radius: 12px 12px 0 0; display: grid; place-items: start center; padding-top: 8px;
+        font-family: "Shippori Mincho B1", serif; font-weight: 800; font-size: 1.6rem; color: rgba(0,0,0,.55);
+      }
+      .pod.p1 .pod-bar { height: 118px; background: linear-gradient(180deg, #f2d07e, #c99a35); }
+      .pod.p2 .pod-bar { height: 86px; background: linear-gradient(180deg, #e8e8ee, #b9b9c6); }
+      .pod.p3 .pod-bar { height: 64px; background: linear-gradient(180deg, #e8b48c, #b87333); }
+
+      /* Player */
+      .player-wrap { max-width: 560px; margin: 0 auto; }
+      .tap-zone { text-align: center; padding: 8px 0 4px; }
+      .count-num { font-size: clamp(3.4rem, 16vw, 5.2rem); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+      .count-unit { font-size: 1.4rem; font-weight: 900; color: var(--rose); margin-left: 4px; }
+      .count-label { color: var(--ink-soft); font-weight: 900; letter-spacing: .3em; font-size: .85rem; }
+      .my-record { text-align: center; margin: 2px 0 14px; }
+      .my-record .count-label { letter-spacing: .18em; }
+      .my-record-num { font-size: clamp(3rem, 14vw, 4.4rem); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--rose); }
+      .total-count { text-align: center; font-weight: 900; color: var(--ink-soft); margin: 0 0 10px; }
+      .total-count b { color: var(--rose); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+      .time-bar { height: 12px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); overflow: hidden; margin: 14px 0 6px; }
+      .time-bar > div { height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold), var(--rose)); border-radius: 999px; transition: width .1s linear; }
+      .tap-btn {
+        position: relative; width: min(72vw, 320px); aspect-ratio: 1; border-radius: 50%;
+        border: none; cursor: pointer; margin: 18px auto 6px; display: grid; place-items: center;
+        font: inherit; color: #fff; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+        background:
+          radial-gradient(circle at 32% 28%, rgba(255,255,255,.45), transparent 45%),
+          linear-gradient(160deg, #e58aa5, var(--rose) 55%, #9c3358);
+        box-shadow: 0 18px 40px rgba(196, 82, 122, .45), inset 0 -10px 24px rgba(0,0,0,.22);
+        transition: transform .05s ease;
+      }
+      .tap-btn:active, .tap-btn.hit { transform: scale(.94); }
+      .tap-btn .tap-word { font-size: 2.2rem; font-weight: 900; letter-spacing: .12em; text-shadow: 0 2px 8px rgba(0,0,0,.3); pointer-events: none; }
+      .tap-btn .tap-sub { font-size: .9rem; font-weight: 900; opacity: .9; pointer-events: none; }
+      .tap-btn .tap-count { display: block; margin-top: 6px; font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px rgba(0,0,0,.3); pointer-events: none; }
+      .waiting-pulse { animation: pulse 1.6s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+      @media (prefers-reduced-motion: reduce) {
+        .waiting-pulse { animation: none; }
+        .choice, .btn, .tap-btn { transition: none; }
+      }
+      .countdown-overlay {
+        position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
+        background: rgba(18, 12, 36, .72); color: #f4ecd9; text-align: center;
+      }
+      .countdown-overlay .num { font-size: clamp(6rem, 34vw, 11rem); font-weight: 900; line-height: 1; font-family: "Shippori Mincho B1", serif; }
+      .countdown-overlay .cap { font-weight: 900; letter-spacing: .25em; color: var(--gold-bright); }
+      .qr-overlay {
+        position: fixed; inset: 0; z-index: 40; background: #fff; color: #2b2140;
+        display: grid; place-items: center; text-align: center; padding: 24px; cursor: zoom-out;
+      }
+      .qr-overlay .qr-big { width: min(78vmin, 640px); aspect-ratio: 1; }
+      .qr-overlay .qr-big svg { width: 100%; height: 100%; }
+      .qr-overlay .room-code { color: #2b2140; }
+      #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+      #bouquet-layer { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
+      .bouquet {
+        position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform, opacity;
+        filter: drop-shadow(0 8px 12px rgba(43, 33, 64, .28));
+        animation: bouquet-toss .95s cubic-bezier(.22,.72,.35,1) .14s both;
+      }
+      .bouquet svg { width: 100%; height: 100%; display: block; overflow: visible; }
+      @keyframes bouquet-toss {
+        0% { transform: translate(-50%, -50%) translate(0, 0) rotate(var(--r0)) scale(.55); opacity: 0; }
+        12% { opacity: 1; }
+        55% { transform: translate(-50%, -50%) translate(calc(var(--dx) * .55), calc(var(--dy) * -1)) rotate(var(--r1)) scale(1.08); opacity: 1; }
+        100% { transform: translate(-50%, -50%) translate(var(--dx), calc(var(--dy) * -0.24)) rotate(var(--r2)) scale(.92); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bouquet { animation-duration: .01s; animation-delay: 0s; }
+      }
+
+      /* The bride, always on the lawn at the corner of the screen */
+      #bride-stage {
+        position: fixed; z-index: 35; pointer-events: none;
+        right: max(10px, env(safe-area-inset-right, 0px));
+        bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 2px);
+        width: clamp(104px, 15vw, 156px);
+        filter: drop-shadow(0 12px 16px rgba(31, 64, 32, .3));
+      }
+      @media (max-width: 560px) { #bride-stage { width: 84px; right: 2px; } }
+      #bride-stage svg { width: 100%; height: auto; display: block; overflow: visible; }
+      .bride-mound { fill: var(--grass); }
+      .bride-mound-light { fill: var(--grass-light); }
+      .bride-blade { stroke: var(--grass-dark); fill: none; stroke-linecap: round; }
+      .bride-body {
+        transform-box: view-box; transform-origin: 110px 262px;
+        animation: bride-idle 2.8s ease-in-out infinite;
+      }
+      @keyframes bride-idle {
+        0%, 100% { transform: translateY(0) rotate(-.6deg); }
+        50% { transform: translateY(-4px) rotate(.8deg); }
+      }
+      .bride-veil {
+        transform-box: view-box; transform-origin: 104px 40px;
+        animation: bride-veil-sway 3.6s ease-in-out infinite;
+      }
+      @keyframes bride-veil-sway {
+        0%, 100% { transform: rotate(-1.4deg); }
+        50% { transform: rotate(1.6deg); }
+      }
+      .bride-arm-right {
+        transform-box: view-box; transform-origin: 132px 114px;
+        animation: bride-arm-idle 2.8s ease-in-out infinite;
+      }
+      @keyframes bride-arm-idle {
+        0%, 100% { transform: rotate(2deg); }
+        50% { transform: rotate(-5deg); }
+      }
+      .bride-arm-left {
+        transform-box: view-box; transform-origin: 86px 114px;
+        animation: bride-arm-left-idle 2.8s ease-in-out infinite;
+      }
+      @keyframes bride-arm-left-idle {
+        0%, 100% { transform: rotate(-3deg); }
+        50% { transform: rotate(4deg); }
+      }
+      #bride-stage.tossing .bride-body { animation: bride-toss-body .38s ease-out; }
+      @keyframes bride-toss-body {
+        0% { transform: translateY(0) rotate(0); }
+        30% { transform: translateY(4px) rotate(1.5deg); }
+        55% { transform: translateY(-9px) rotate(-2deg); }
+        100% { transform: translateY(0) rotate(0); }
+      }
+      #bride-stage.tossing .bride-arm-right { animation: bride-toss-arm .38s ease-out; }
+      @keyframes bride-toss-arm {
+        0% { transform: rotate(0); }
+        30% { transform: rotate(18deg); }
+        55% { transform: rotate(-30deg); }
+        100% { transform: rotate(0); }
+      }
+      #bride-stage.tossing .bride-held { animation: bride-held-release .38s linear; }
+      @keyframes bride-held-release {
+        0%, 48% { opacity: 1; }
+        56%, 86% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #bride-stage * { animation: none !important; }
+      }
+      .test-live-rank { margin-top: 14px; text-align: left; }
+      .test-badge {
+        display: inline-block; font-size: .78rem; font-weight: 900; color: var(--gold);
+        border: 1px solid var(--gold); border-radius: 999px; padding: 2px 10px;
+      }
+      .err { color: var(--ng); font-weight: 900; }
+      .center { text-align: center; }
+      .mt { margin-top: 16px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" class="hidden"></canvas>
+    <div id="bouquet-layer" aria-hidden="true"></div>
+
+    <!-- Garden backdrop: sky, hills and lawn -->
+    <div id="garden-bg" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop class="sky-stop-a" offset="0" />
+            <stop class="sky-stop-b" offset="1" />
+          </linearGradient>
+          <linearGradient id="lawnGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop class="lawn-stop-a" offset="0" />
+            <stop class="lawn-stop-b" offset="1" />
+          </linearGradient>
+          <clipPath id="lawnClip">
+            <path d="M0 618 C 240 566 480 596 720 584 C 960 572 1200 560 1440 600 L1440 900 L0 900 Z" />
+          </clipPath>
+        </defs>
+        <rect x="0" y="0" width="1440" height="900" fill="url(#skyGrad)" />
+        <circle class="garden-sun" cx="1246" cy="126" r="86" opacity=".28" />
+        <circle class="garden-sun" cx="1246" cy="126" r="52" opacity=".92" />
+        <g class="garden-cloud" opacity=".85">
+          <ellipse cx="238" cy="128" rx="96" ry="30" />
+          <ellipse cx="300" cy="108" rx="66" ry="34" />
+          <ellipse cx="176" cy="110" rx="54" ry="26" />
+        </g>
+        <g class="garden-cloud" opacity=".7">
+          <ellipse cx="830" cy="86" rx="82" ry="24" />
+          <ellipse cx="884" cy="68" rx="52" ry="27" />
+        </g>
+        <g class="garden-cloud" opacity=".55">
+          <ellipse cx="560" cy="196" rx="64" ry="19" />
+          <ellipse cx="604" cy="182" rx="40" ry="20" />
+        </g>
+        <path class="garden-hill" d="M0 560 C 220 492 460 528 720 512 C 980 496 1220 500 1440 548 L1440 900 L0 900 Z" opacity=".75" />
+        <!-- trees and rose bushes on the horizon -->
+        <g>
+          <rect class="garden-trunk" x="96" y="486" width="16" height="86" rx="7" />
+          <circle class="garden-bush" cx="104" cy="446" r="62" />
+          <circle class="garden-bush" cx="58" cy="482" r="42" />
+          <circle class="garden-bush" cx="152" cy="482" r="44" />
+          <circle cx="80" cy="430" r="7" fill="#e58aa5" /><circle cx="126" cy="462" r="7" fill="#f2d07e" />
+          <circle cx="104" cy="492" r="7" fill="#ffffff" /><circle cx="148" cy="428" r="6" fill="#e58aa5" />
+        </g>
+        <g>
+          <rect class="garden-trunk" x="1328" y="496" width="16" height="80" rx="7" />
+          <circle class="garden-bush" cx="1336" cy="456" r="58" />
+          <circle class="garden-bush" cx="1292" cy="490" r="40" />
+          <circle class="garden-bush" cx="1382" cy="490" r="42" />
+          <circle cx="1312" cy="440" r="7" fill="#ffffff" /><circle cx="1358" cy="470" r="7" fill="#e58aa5" />
+          <circle cx="1336" cy="500" r="6" fill="#f2d07e" />
+        </g>
+        <!-- the lawn -->
+        <path d="M0 618 C 240 566 480 596 720 584 C 960 572 1200 560 1440 600 L1440 900 L0 900 Z" fill="url(#lawnGrad)" />
+        <g clip-path="url(#lawnClip)" opacity=".14" fill="#ffffff">
+          <polygon points="60,900 330,560 470,560 320,900" />
+          <polygon points="580,900 760,560 900,560 840,900" />
+          <polygon points="1100,900 1190,560 1330,560 1360,900" />
+        </g>
+        <!-- flowers scattered in the grass -->
+        <g>
+          <circle cx="120" cy="700" r="6" fill="#ffffff" /><circle cx="120" cy="700" r="2.4" fill="#f2d07e" />
+          <circle cx="252" cy="756" r="6" fill="#e58aa5" /><circle cx="252" cy="756" r="2.4" fill="#fff3f6" />
+          <circle cx="392" cy="688" r="5" fill="#f2d07e" /><circle cx="392" cy="688" r="2" fill="#ffffff" />
+          <circle cx="540" cy="792" r="6" fill="#ffffff" /><circle cx="540" cy="792" r="2.4" fill="#e58aa5" />
+          <circle cx="688" cy="716" r="5" fill="#e58aa5" /><circle cx="688" cy="716" r="2" fill="#ffffff" />
+          <circle cx="828" cy="812" r="6" fill="#f2d07e" /><circle cx="828" cy="812" r="2.4" fill="#ffffff" />
+          <circle cx="964" cy="700" r="5" fill="#ffffff" /><circle cx="964" cy="700" r="2" fill="#f2d07e" />
+          <circle cx="1108" cy="772" r="6" fill="#e58aa5" /><circle cx="1108" cy="772" r="2.4" fill="#fff3f6" />
+          <circle cx="1244" cy="692" r="5" fill="#ffffff" /><circle cx="1244" cy="692" r="2" fill="#e58aa5" />
+          <circle cx="1352" cy="820" r="6" fill="#f2d07e" /><circle cx="1352" cy="820" r="2.4" fill="#ffffff" />
+          <circle cx="176" cy="846" r="6" fill="#e58aa5" /><circle cx="176" cy="846" r="2.4" fill="#ffffff" />
+          <circle cx="452" cy="856" r="5" fill="#ffffff" /><circle cx="452" cy="856" r="2" fill="#f2d07e" />
+          <circle cx="1006" cy="862" r="5" fill="#ffffff" /><circle cx="1006" cy="862" r="2" fill="#e58aa5" />
+        </g>
+        <!-- grass tufts along the bottom -->
+        <g class="garden-blade" stroke-width="5">
+          <path d="M40 900 C 36 872 30 858 20 846 M52 900 C 52 870 56 852 64 840 M64 900 C 68 876 76 862 86 852" />
+          <path d="M330 900 C 326 874 320 860 310 850 M342 900 C 342 872 346 856 354 844 M354 900 C 358 878 366 864 376 856" />
+          <path d="M700 900 C 696 874 690 860 680 850 M712 900 C 712 872 716 856 724 844 M724 900 C 728 878 736 864 746 856" />
+          <path d="M1060 900 C 1056 874 1050 860 1040 850 M1072 900 C 1072 872 1076 856 1084 844 M1084 900 C 1088 878 1096 864 1106 856" />
+          <path d="M1360 900 C 1356 874 1350 860 1340 850 M1372 900 C 1372 872 1376 856 1384 844 M1384 900 C 1388 878 1396 864 1406 856" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- The bride, standing on the lawn and tossing her bouquet -->
+    <div id="bride-stage" aria-hidden="true">
+      <svg viewBox="0 0 220 290">
+        <defs>
+          <linearGradient id="dressGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff" />
+            <stop offset="1" stop-color="#f3e7d3" />
+          </linearGradient>
+        </defs>
+        <!-- grass mound under her feet -->
+        <ellipse class="bride-mound" cx="110" cy="271" rx="99" ry="17" />
+        <ellipse class="bride-mound-light" cx="110" cy="267" rx="82" ry="13" />
+        <g class="bride-blade" stroke-width="3">
+          <path d="M26 272 C 24 260 20 252 14 246 M36 274 C 36 262 38 254 42 248" />
+          <path d="M184 274 C 184 262 186 254 190 248 M194 272 C 196 260 200 252 206 246" />
+          <path d="M62 280 C 61 271 58 265 54 261 M158 280 C 159 271 162 265 166 261" />
+        </g>
+        <circle cx="40" cy="270" r="4.5" fill="#e58aa5" /><circle cx="40" cy="270" r="1.8" fill="#fff3f6" />
+        <circle cx="182" cy="272" r="4.5" fill="#ffffff" /><circle cx="182" cy="272" r="1.8" fill="#f2d07e" />
+        <circle cx="70" cy="279" r="4" fill="#f2d07e" /><circle cx="70" cy="279" r="1.6" fill="#ffffff" />
+        <circle cx="152" cy="279" r="4" fill="#e58aa5" /><circle cx="152" cy="279" r="1.6" fill="#ffffff" />
+
+        <g class="bride-body">
+          <!-- veil -->
+          <g class="bride-veil">
+            <path d="M104 34 C72 36 58 78 62 128 C65 168 54 210 42 240 C74 254 140 254 168 238 C156 206 150 166 150 124 C150 76 136 36 104 34 Z"
+                  fill="#ffffff" opacity=".5" stroke="#e9dcc4" stroke-width="2" />
+          </g>
+          <!-- hair behind the shoulders -->
+          <path d="M76 60 C72 96 78 116 88 126 L132 126 C142 116 148 96 144 60 C132 44 88 44 76 60 Z" fill="#6b4226" />
+          <!-- skirt -->
+          <path d="M86 138 C70 176 48 222 36 258 C70 270 150 270 184 258 C172 222 150 176 134 138 C120 146 100 146 86 138 Z"
+                fill="url(#dressGrad)" stroke="#dcc7a8" stroke-width="2" />
+          <g fill="none" stroke="#e6d5ba" stroke-width="2.5" opacity=".85">
+            <path d="M96 152 C88 192 80 226 72 256" />
+            <path d="M110 154 C110 198 110 230 110 260" />
+            <path d="M124 152 C132 192 140 226 148 256" />
+          </g>
+          <path d="M40 251 Q55 263 70 253 Q85 265 100 255 Q115 265 130 255 Q145 265 160 253 Q172 261 180 251"
+                fill="none" stroke="#d9a94a" stroke-width="2.5" stroke-linecap="round" />
+          <ellipse cx="92" cy="265" rx="13" ry="6" fill="#c4527a" />
+          <ellipse cx="128" cy="265" rx="13" ry="6" fill="#c4527a" />
+          <!-- torso -->
+          <rect x="100" y="84" width="20" height="24" rx="8" fill="#ffd9bd" />
+          <path d="M88 104 Q110 126 132 104 L128 92 L92 92 Z" fill="#ffd9bd" />
+          <path d="M84 108 C92 100 128 100 136 108 L134 140 C120 148 100 148 86 140 Z"
+                fill="url(#dressGrad)" stroke="#dcc7a8" stroke-width="2" />
+          <path d="M84 108 Q97 122 110 110 Q123 122 136 108" fill="none" stroke="#dcc7a8" stroke-width="2" />
+          <!-- sash and bow -->
+          <path d="M86 136 Q110 146 134 136 L134 148 Q110 158 86 148 Z" fill="#c4527a" />
+          <path d="M110 147 L94 138 Q90 147 94 156 Z" fill="#e58aa5" />
+          <path d="M110 147 L126 138 Q130 147 126 156 Z" fill="#e58aa5" />
+          <circle cx="110" cy="147" r="5" fill="#d9a94a" />
+          <!-- pearl necklace -->
+          <g fill="#ffffff" stroke="#e3d3ba" stroke-width=".8">
+            <circle cx="96" cy="102" r="2.6" /><circle cx="103" cy="107" r="2.6" />
+            <circle cx="110" cy="108" r="2.8" /><circle cx="117" cy="107" r="2.6" />
+            <circle cx="124" cy="102" r="2.6" />
+          </g>
+          <!-- left arm, raised -->
+          <g class="bride-arm-left">
+            <path d="M86 114 L64 94 L54 64" fill="none" stroke="#ffd9bd" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="53" cy="60" r="8" fill="#ffd9bd" />
+            <circle cx="86" cy="112" r="14" fill="url(#dressGrad)" stroke="#dcc7a8" stroke-width="2" />
+          </g>
+          <!-- right arm holding the bouquet up, ready to toss -->
+          <g class="bride-arm-right">
+            <g class="bride-held">
+              <path d="M160 62 L150 36 M160 62 L163 32 M160 62 L175 38" stroke="#3f7d4e" stroke-width="4" stroke-linecap="round" />
+              <ellipse cx="142" cy="44" rx="8" ry="4.5" fill="#5da86e" transform="rotate(-34 142 44)" />
+              <ellipse cx="184" cy="46" rx="8" ry="4.5" fill="#5da86e" transform="rotate(34 184 46)" />
+              <circle cx="146" cy="29" r="13" fill="#e58aa5" />
+              <circle cx="165" cy="19" r="15" fill="#c4527a" />
+              <circle cx="183" cy="31" r="12" fill="#f2a7bb" />
+              <circle cx="155" cy="43" r="11" fill="#ffffff" />
+              <circle cx="175" cy="45" r="11" fill="#f2d07e" />
+              <circle cx="146" cy="29" r="4.4" fill="#fff3f6" />
+              <circle cx="165" cy="19" r="5" fill="#f6f0e2" />
+              <circle cx="183" cy="31" r="4" fill="#fff3f6" />
+              <circle cx="155" cy="43" r="3.6" fill="#c4527a" />
+              <circle cx="175" cy="45" r="3.6" fill="#fff8e6" />
+            </g>
+            <path d="M132 114 L150 90 L160 63" fill="none" stroke="#ffd9bd" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="161" cy="61" r="8.5" fill="#ffd9bd" />
+            <circle cx="132" cy="112" r="14" fill="url(#dressGrad)" stroke="#dcc7a8" stroke-width="2" />
+          </g>
+          <!-- head -->
+          <circle cx="81" cy="71" r="6" fill="#ffd9bd" />
+          <circle cx="139" cy="71" r="6" fill="#ffd9bd" />
+          <circle cx="80" cy="81" r="3" fill="#d9a94a" />
+          <circle cx="140" cy="81" r="3" fill="#d9a94a" />
+          <ellipse cx="110" cy="68" rx="29" ry="32" fill="#ffd9bd" />
+          <circle cx="110" cy="30" r="16" fill="#6b4226" />
+          <path d="M99 22 Q110 15 121 22" fill="none" stroke="#8a5a34" stroke-width="3" stroke-linecap="round" />
+          <path d="M80 67 C78 39 94 28 110 28 C128 28 142 40 140 67 C134 51 124 44 110 44 C96 44 86 52 80 67 Z" fill="#6b4226" />
+          <path d="M82 57 C78 82 82 101 90 109 C84 88 86 70 90 55 Z" fill="#6b4226" />
+          <path d="M138 57 C142 82 138 101 130 109 C136 88 134 70 130 55 Z" fill="#6b4226" />
+          <path d="M92 43 Q110 31 128 43" fill="none" stroke="#d9a94a" stroke-width="3" stroke-linecap="round" />
+          <circle cx="98" cy="37" r="3.2" fill="#e58aa5" />
+          <circle cx="110" cy="33" r="3.8" fill="#ffffff" />
+          <circle cx="122" cy="37" r="3.2" fill="#e58aa5" />
+          <path d="M91 61 Q98 57 105 61 M115 61 Q122 57 129 61" fill="none" stroke="#6b4226" stroke-width="2.4" stroke-linecap="round" />
+          <ellipse cx="98" cy="70" rx="3.4" ry="4.8" fill="#3a2418" />
+          <ellipse cx="122" cy="70" rx="3.4" ry="4.8" fill="#3a2418" />
+          <circle cx="99.4" cy="68.2" r="1.3" fill="#ffffff" />
+          <circle cx="123.4" cy="68.2" r="1.3" fill="#ffffff" />
+          <path d="M94 66 L90 63 M126 66 L130 63" stroke="#3a2418" stroke-width="2" stroke-linecap="round" />
+          <path d="M110 74 Q113 79 109 81" fill="none" stroke="#d99a72" stroke-width="2" stroke-linecap="round" />
+          <path d="M100 85 Q110 97 120 85 Q110 91 100 85 Z" fill="#a83e5c" />
+          <ellipse cx="89" cy="82" rx="7" ry="4" fill="#f2a0a8" opacity=".65" />
+          <ellipse cx="131" cy="82" rx="7" ry="4" fill="#f2a0a8" opacity=".65" />
+        </g>
+      </svg>
+    </div>
+    <div class="wrap">
+      <header class="top">
+        <div class="orn">✦ ✦ ✦</div>
+        <h1 class="serif">連打バトル</h1>
+        <p>芝生の上で花嫁がブーケトス！制限時間内に一番多く押した人が優勝</p>
+        <div class="rule"><span>◆</span></div>
+      </header>
+
+      <!-- Home -->
+      <section id="screen-home">
+        <div class="choices">
+          <button class="choice" id="btn-role-host" type="button">
+            <span class="tag">主催者</span>
+            <span class="big serif">部屋を作る</span>
+            <span class="desc">司会・幹事の画面です。QRコードを表示して参加者を集め、ゲームの開始と結果発表を行います。プロジェクターやテレビに映すのがおすすめです。</span>
+          </button>
+          <button class="choice" id="btn-role-player" type="button">
+            <span class="tag">参加者</span>
+            <span class="big serif">ゲームに参加</span>
+            <span class="desc">自分のスマホで参加します。部屋コードと名前を入れるだけ。アプリのインストールも登録も不要です。</span>
+          </button>
+          <button class="choice" id="btn-role-test" type="button">
+            <span class="tag">テスト</span>
+            <span class="big serif">1台でテスト</span>
+            <span class="desc">通信なしでこの端末だけで試せます。自動で連打するテスト参加者と対戦し、参加者側の画面・集計・結果発表まで確認できます。</span>
+          </button>
+        </div>
+        <div class="howto card">
+          <h2 class="serif">遊び方</h2>
+          <ol>
+            <li>主催者が部屋を作り、QRコードを画面に表示します。</li>
+            <li>参加者はQRコードを読み取り、名前を入れて参加します。</li>
+            <li>主催者がスタートを押すと全員のスマホで同時に開始。制限時間内にボタンを連打するたび、花嫁がブーケを投げます！</li>
+            <li>一番多く押した人が優勝です。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Host -->
+      <section id="screen-host" class="hidden">
+        <div class="host-grid">
+          <div class="card">
+            <div class="center muted small">部屋コード</div>
+            <div class="room-code" id="host-room-code">------</div>
+            <div class="qr-box" id="host-qr-box" title="タップで大きく表示">
+              <div class="qr-empty" id="host-qr-empty">下にこのページの公開リンクを貼ると、参加用QRコードが表示されます</div>
+            </div>
+            <label class="f" for="host-url">このページの公開リンク</label>
+            <input type="url" id="host-url" placeholder="https://…（共有リンクを貼り付け）" autocomplete="off" />
+            <p class="muted small" id="host-url-note">Museの共有で発行した公開リンクを貼ってください。部屋コード入りの参加用QRコードを作ります。QRコードをタップすると大きく表示できます。</p>
+            <div class="row">
+              <button class="btn sub" id="btn-copy-join" type="button" disabled>参加用リンクをコピー</button>
+            </div>
+            <details class="how">
+              <summary>当日の進め方</summary>
+              <ol>
+                <li>このページを共有して公開リンクを発行し、上に貼り付けます。</li>
+                <li>QRコードをプロジェクター等に大きく表示し、参加者に読み取ってもらいます（読み取れない人は、公開リンクを開いて部屋コードを手入力）。</li>
+                <li>参加者が揃ったら制限時間を選び、「ゲーム開始」を押します。</li>
+                <li>結果は自動で集計され、表彰台が表示されます。「もう一度」で次のラウンドへ。</li>
+              </ol>
+              <p>通信は無料の公開サービス（EMQX公開ブローカーとPeerJS Cloud）を使い、二重に接続します。どちらか一方がつながれば遊べます。本番前に、会場の通信環境で2〜3台で試しておくと安心です。</p>
+            </details>
+          </div>
+
+          <div class="card">
+            <div class="row" style="justify-content:space-between">
+              <div class="status" aria-live="polite">
+                <span id="host-status-peer"><span class="dot"></span>PeerJS</span>
+                <span id="host-status-mqtt"><span class="dot"></span>MQTT</span>
+              </div>
+              <button class="btn sub" id="btn-host-sound" type="button">音：オン</button>
+            </div>
+            <div class="phase-banner serif" id="host-phase">参加者を待っています</div>
+            <div id="host-lobby">
+              <p class="center muted"><span id="host-count">0</span> 人が参加中</p>
+              <div class="chips" id="host-chips" style="justify-content:center"></div>
+              <label class="f center">制限時間</label>
+              <div class="seg" id="host-duration" style="justify-content:center">
+                <button type="button" data-sec="10" aria-pressed="true">10秒</button>
+                <button type="button" data-sec="15" aria-pressed="false">15秒</button>
+                <button type="button" data-sec="20" aria-pressed="false">20秒</button>
+                <button type="button" data-sec="30" aria-pressed="false">30秒</button>
+              </div>
+              <div class="mt">
+                <button class="btn rose wide" id="btn-host-start" type="button">ゲーム開始</button>
+              </div>
+              <p class="muted small center">参加者がいなくても開始できます（動作確認用）。</p>
+            </div>
+            <div id="host-live" class="hidden">
+              <p class="total-count">全員の連打回数　合計 <b id="host-total-live">0</b> 回</p>
+              <ol class="rank-list" id="host-rank-live"></ol>
+            </div>
+            <div id="host-result" class="hidden">
+              <p class="total-count">全員の連打回数　合計 <b id="host-total-final">0</b> 回</p>
+              <div class="podium" id="host-podium"></div>
+              <ol class="rank-list" id="host-rank-final"></ol>
+              <div class="row center mt">
+                <button class="btn" id="btn-host-again" type="button">もう一度（次のラウンド）</button>
+              </div>
+            </div>
+            <div class="row center mt">
+              <button class="btn sub" id="btn-host-close" type="button">部屋を閉じて戻る</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Player -->
+      <section id="screen-player" class="hidden">
+        <div class="player-wrap">
+          <div class="card" id="player-join-card">
+            <h2 class="serif center" style="margin-top:0">ゲームに参加</h2>
+            <label class="f" for="player-name">名前（ランキングに表示されます）</label>
+            <input type="text" id="player-name" placeholder="例：たろう" maxlength="16" autocomplete="off" />
+            <label class="f" for="player-code">部屋コード</label>
+            <input type="text" id="player-code" class="code-input" placeholder="ABC123" maxlength="6" autocomplete="off" autocapitalize="characters" />
+            <p class="err hidden" id="player-join-err"></p>
+            <div class="mt">
+              <button class="btn rose wide" id="btn-player-join" type="button">参加する</button>
+            </div>
+            <div class="row center mt">
+              <button class="btn sub" id="btn-player-back" type="button">戻る</button>
+            </div>
+          </div>
+
+          <div class="card hidden" id="player-game-card">
+            <div class="row" style="justify-content:space-between">
+              <div class="status" aria-live="polite"><span id="player-status"><span class="dot"></span>接続中…</span></div>
+              <button class="btn sub" id="btn-player-sound" type="button">音：オン</button>
+            </div>
+
+            <div id="player-waiting" class="center">
+              <p class="phase-banner serif waiting-pulse">開始を待っています</p>
+              <p class="muted"><span id="player-my-name"></span> さんとして参加中 ／ 現在 <span id="player-wait-count">0</span> 人</p>
+              <p class="muted small">主催者がスタートを押すと、カウントダウンのあと連打ボタンが現れます。画面をそのまま開いてお待ちください。</p>
+            </div>
+
+            <div id="player-playing" class="hidden">
+              <div class="tap-zone">
+                <div class="count-label">あなたの連打回数</div>
+                <div><span class="count-num" id="player-count">0</span><span class="count-unit">回</span></div>
+                <div class="time-bar"><div id="player-time-fill"></div></div>
+                <div class="muted">残り <span class="timer-num" id="player-time-left">10.0</span> 秒<span id="player-my-rank"></span></div>
+                <button class="tap-btn" id="btn-tap" type="button" aria-label="連打ボタン">
+                  <span>
+                    <span class="tap-word">連打！</span><br />
+                    <span class="tap-sub">叩くたび花嫁が投げる</span>
+                    <span class="tap-count" id="player-tap-count">0 回</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div id="player-result" class="hidden">
+              <p class="phase-banner serif" id="player-result-title">結果</p>
+              <div class="my-record">
+                <div class="count-label">あなたの連打回数</div>
+                <div class="my-record-num"><span id="player-result-count">0</span><span class="count-unit">回</span></div>
+              </div>
+              <div class="podium" id="player-podium"></div>
+              <ol class="rank-list" id="player-rank-final"></ol>
+              <p class="muted small center mt">次のラウンドが始まると自動で切り替わります。このままお待ちください。</p>
+            </div>
+
+            <div class="row center mt">
+              <button class="btn sub" id="btn-player-leave" type="button">退出する</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Test (single device) -->
+      <section id="screen-test" class="hidden">
+        <div class="player-wrap">
+          <div class="card">
+            <div class="row" style="justify-content:space-between">
+              <span class="test-badge">テストモード・通信なし</span>
+              <button class="btn sub" id="btn-test-sound" type="button">音：オン</button>
+            </div>
+
+            <div id="test-lobby">
+              <p class="phase-banner serif">1台でテスト</p>
+              <p class="muted center">自動で連打するテスト参加者5人と対戦します。<br />参加者側の画面をそのまま確認できます。</p>
+              <label class="f" for="test-name">あなたの名前</label>
+              <input type="text" id="test-name" value="あなた" maxlength="16" autocomplete="off" />
+              <label class="f center">制限時間</label>
+              <div class="seg" id="test-duration" style="justify-content:center">
+                <button type="button" data-sec="10" aria-pressed="true">10秒</button>
+                <button type="button" data-sec="15" aria-pressed="false">15秒</button>
+                <button type="button" data-sec="20" aria-pressed="false">20秒</button>
+                <button type="button" data-sec="30" aria-pressed="false">30秒</button>
+              </div>
+              <p class="center muted mt"><span id="test-count">6</span> 人が参加中（あなた＋テスト参加者）</p>
+              <div class="chips" id="test-chips" style="justify-content:center"></div>
+              <div class="mt">
+                <button class="btn rose wide" id="btn-test-start" type="button">テスト開始</button>
+              </div>
+            </div>
+
+            <div id="test-playing" class="hidden">
+              <div class="tap-zone">
+                <div class="count-label">あなたの連打回数</div>
+                <div><span class="count-num" id="test-count-num">0</span><span class="count-unit">回</span></div>
+                <div class="time-bar"><div id="test-time-fill"></div></div>
+                <div class="muted">残り <span class="timer-num" id="test-time-left">10.0</span> 秒<span id="test-my-rank"></span></div>
+                <button class="tap-btn" id="btn-test-tap" type="button" aria-label="連打ボタン（テスト）">
+                  <span>
+                    <span class="tap-word">連打！</span><br />
+                    <span class="tap-sub">叩くたび花嫁が投げる</span>
+                    <span class="tap-count" id="test-tap-count">0 回</span>
+                  </span>
+                </button>
+                <div class="test-live-rank">
+                  <p class="total-count">全員の連打回数　合計 <b id="test-total-live">0</b> 回</p>
+                  <ol class="rank-list" id="test-rank-live"></ol>
+                </div>
+              </div>
+            </div>
+
+            <div id="test-result" class="hidden">
+              <p class="phase-banner serif" id="test-result-title">結果</p>
+              <div class="my-record">
+                <div class="count-label">あなたの連打回数</div>
+                <div class="my-record-num"><span id="test-result-count">0</span><span class="count-unit">回</span></div>
+              </div>
+              <p class="total-count">全員の連打回数　合計 <b id="test-total-final">0</b> 回</p>
+              <div class="podium" id="test-podium"></div>
+              <ol class="rank-list" id="test-rank-final"></ol>
+              <div class="row center mt">
+                <button class="btn" id="btn-test-again" type="button">もう一度テスト</button>
+              </div>
+            </div>
+
+            <div class="row center mt">
+              <button class="btn sub" id="btn-test-back" type="button">戻る</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="countdown-overlay hidden" id="countdown-overlay">
+      <div>
+        <div class="cap">まもなく開始</div>
+        <div class="num" id="countdown-num">3</div>
+      </div>
+    </div>
+    <div class="qr-overlay hidden" id="qr-overlay">
+      <div>
+        <div class="qr-big" id="qr-big"></div>
+        <div class="room-code" id="qr-overlay-code">------</div>
+        <p class="muted">QRコードを読み取って参加してください（タップで閉じる）</p>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script>
+      "use strict";
+      var $ = function (id) { return document.getElementById(id); };
+      var BROKER = "wss://broker.emqx.io:8084/mqtt";
+      var TOPIC_PREFIX = "muse-renda-v1/";
+      var PEER_PREFIX = "muse-renda-";
+      var CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+      function randCode() {
+        var s = "";
+        for (var i = 0; i < 6; i++) s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+        return s;
+      }
+      function randId() {
+        return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      }
+      function show(id) {
+        ["screen-home", "screen-host", "screen-player", "screen-test"].forEach(function (s) {
+          $(s).classList.toggle("hidden", s !== id);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      /* ---------- sound ---------- */
+      var audioCtx = null, soundOn = true;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function beep(freq, dur, delay) {
+        if (!soundOn || !audioCtx) return;
+        var t = audioCtx.currentTime + (delay || 0);
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.18, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      function soundToggle(btn) {
+        soundOn = !soundOn;
+        btn.textContent = "音：" + (soundOn ? "オン" : "オフ");
+        if (soundOn) ensureAudio();
+      }
+
+      /* ---------- confetti ---------- */
+      function confetti() {
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var cv = $("confetti"), ctx = cv.getContext("2d");
+        cv.width = window.innerWidth; cv.height = window.innerHeight;
+        cv.classList.remove("hidden");
+        var colors = ["#d9a94a", "#e58aa5", "#8f7fd6", "#5fce8f", "#f4ecd9"];
+        var parts = [];
+        for (var i = 0; i < 160; i++) {
+          parts.push({
+            x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.4,
+            w: 6 + Math.random() * 7, h: 8 + Math.random() * 8,
+            vy: 2 + Math.random() * 3.5, vx: -1.5 + Math.random() * 3,
+            rot: Math.random() * Math.PI, vr: -0.1 + Math.random() * 0.2,
+            c: colors[i % colors.length]
+          });
+        }
+        var start = Date.now();
+        (function frame() {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          parts.forEach(function (p) {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (Date.now() - start < 3800) requestAnimationFrame(frame);
+          else { cv.classList.add("hidden"); ctx.clearRect(0, 0, cv.width, cv.height); }
+        })();
+      }
+
+      /* ---------- bouquet toss (one per tap) ---------- */
+      var BOUQUET_PALETTES = [
+        ["#e58aa5", "#c4527a", "#fff3f6", "#f2d07e"],
+        ["#f2a7bb", "#d96b8f", "#ffffff", "#e58aa5"],
+        ["#f6c453", "#e58aa5", "#fff8e6", "#c4527a"],
+        ["#b9a7e8", "#8f7fd6", "#f3eff9", "#f2d07e"]
+      ];
+      function bouquetSvg(palette) {
+        return '<svg viewBox="0 0 64 72" aria-hidden="true">' +
+          '<path d="M32 70 L20 38 L44 38 Z" fill="#f6f0e2" stroke="#d9a94a" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M24 46 Q32 52 40 46" fill="none" stroke="#c4527a" stroke-width="3" stroke-linecap="round"/>' +
+          '<path d="M32 40 L18 24 M32 40 L32 18 M32 40 L46 24" stroke="#3f7d4e" stroke-width="3" stroke-linecap="round"/>' +
+          '<ellipse cx="14" cy="30" rx="7" ry="4" fill="#5da86e" transform="rotate(-32 14 30)"/>' +
+          '<ellipse cx="50" cy="30" rx="7" ry="4" fill="#5da86e" transform="rotate(32 50 30)"/>' +
+          '<circle cx="17" cy="20" r="9" fill="' + palette[0] + '"/>' +
+          '<circle cx="32" cy="13" r="10" fill="' + palette[1] + '"/>' +
+          '<circle cx="47" cy="20" r="9" fill="' + palette[0] + '"/>' +
+          '<circle cx="24" cy="28" r="8" fill="' + palette[2] + '"/>' +
+          '<circle cx="40" cy="28" r="8" fill="' + palette[3] + '"/>' +
+          '<circle cx="17" cy="20" r="3.2" fill="#fff8e6"/>' +
+          '<circle cx="32" cy="13" r="3.6" fill="#f6f0e2"/>' +
+          '<circle cx="47" cy="20" r="3.2" fill="#fff8e6"/>' +
+          '<circle cx="24" cy="28" r="2.8" fill="' + palette[1] + '"/>' +
+          '<circle cx="40" cy="28" r="2.8" fill="#fff8e6"/>' +
+          '</svg>';
+      }
+      /* The bride throws: arm swing, her held bouquet vanishes at release,
+         and a flying bouquet arcs out of her hand toward the crowd. */
+      var brideLastTossAt = 0, brideTossing = false;
+      function brideTossPose() {
+        var stage = $("bride-stage");
+        if (!stage || brideTossing) return;
+        brideTossing = true;
+        stage.classList.remove("tossing");
+        void stage.offsetWidth;
+        stage.classList.add("tossing");
+        setTimeout(function () {
+          stage.classList.remove("tossing");
+          brideTossing = false;
+        }, 390);
+      }
+      function tossBouquet() {
+        var layer = $("bouquet-layer");
+        var stage = $("bride-stage");
+        if (!layer || !stage) return;
+        brideLastTossAt = Date.now();
+        brideTossPose();
+        while (layer.children.length >= 28) layer.removeChild(layer.firstChild);
+        var rect = stage.getBoundingClientRect();
+        /* Her raised hand, holding the bouquet, in viewport coordinates. */
+        var handX = rect.left + rect.width * 0.74;
+        var handY = rect.top + rect.height * 0.16;
+        var size = 42 + Math.random() * 24;
+        var el = document.createElement("div");
+        el.className = "bouquet";
+        el.style.width = size + "px";
+        el.style.height = (size * 1.125) + "px";
+        el.style.left = handX + "px";
+        el.style.top = handY + "px";
+        var dx = -Math.min(Math.max(handX * 0.82, 120), 210 + Math.random() * 240);
+        var dy = Math.min(Math.max(handY - 70, 150), 230 + Math.random() * 180);
+        el.style.setProperty("--dx", dx + "px");
+        el.style.setProperty("--dy", dy + "px");
+        el.style.setProperty("--r0", (Math.random() * 30 - 15) + "deg");
+        el.style.setProperty("--r1", (-(120 + Math.random() * 140)) + "deg");
+        el.style.setProperty("--r2", (-(260 + Math.random() * 180)) + "deg");
+        el.innerHTML = bouquetSvg(BOUQUET_PALETTES[Math.floor(Math.random() * BOUQUET_PALETTES.length)]);
+        layer.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1180);
+      }
+      /* Even between rounds she keeps tossing now and then, so she is
+         always mid-bouquet-toss on the lawn. Pauses while someone is
+         tapping, during the countdown, and while the QR code is enlarged. */
+      function brideAmbientToss() {
+        if (document.hidden) return;
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (Date.now() - brideLastTossAt < 4200) return;
+        if (!$("countdown-overlay").classList.contains("hidden")) return;
+        if (!$("qr-overlay").classList.contains("hidden")) return;
+        tossBouquet();
+      }
+      setTimeout(brideAmbientToss, 1400);
+      setInterval(brideAmbientToss, 5200);
+
+      /* ---------- ranking rendering ---------- */
+      function sortedPlayers(players) {
+        return players.slice().sort(function (a, b) {
+          return b.score - a.score || String(a.name).localeCompare(String(b.name), "ja");
+        });
+      }
+      function renderRankList(el, players, myPid) {
+        el.innerHTML = "";
+        var sorted = sortedPlayers(players);
+        if (!sorted.length) {
+          var li = document.createElement("li");
+          li.textContent = "まだ参加者がいません";
+          el.appendChild(li);
+          return sorted;
+        }
+        sorted.forEach(function (p, i) {
+          var li = document.createElement("li");
+          if (myPid && p.pid === myPid) li.className = "me";
+          var medal = document.createElement("span");
+          medal.className = "medal" + (i < 3 ? " m" + (i + 1) : "");
+          medal.textContent = String(i + 1);
+          var name = document.createElement("span");
+          name.className = "rank-name"; name.textContent = p.name;
+          var score = document.createElement("span");
+          score.className = "rank-score";
+          score.textContent = String(p.score);
+          var unit = document.createElement("small"); unit.textContent = "回";
+          score.appendChild(unit);
+          li.appendChild(medal); li.appendChild(name); li.appendChild(score);
+          el.appendChild(li);
+        });
+        return sorted;
+      }
+      function renderPodium(el, players) {
+        el.innerHTML = "";
+        var sorted = sortedPlayers(players).slice(0, 3);
+        var order = [1, 0, 2]; /* 2nd, 1st, 3rd */
+        order.forEach(function (idx) {
+          var p = sorted[idx];
+          if (!p) return;
+          var pod = document.createElement("div");
+          pod.className = "pod p" + (idx + 1);
+          var name = document.createElement("div"); name.className = "pod-name"; name.textContent = p.name;
+          var score = document.createElement("div"); score.className = "pod-score"; score.textContent = p.score + " 回";
+          var bar = document.createElement("div"); bar.className = "pod-bar"; bar.textContent = String(idx + 1);
+          pod.appendChild(name); pod.appendChild(score); pod.appendChild(bar);
+          el.appendChild(pod);
+        });
+      }
+
+      /* ================= HOST ================= */
+      var host = null;
+      function newHostState(room) {
+        return {
+          room: room, phase: "lobby", round: 1, startAt: 0, duration: 10,
+          players: {},
+          mqtt: null, peer: null, conns: {}, timers: [],
+          mqttOk: false, peerOk: false, joinUrl: ""
+        };
+      }
+      function hostPlayersArray() {
+        return Object.keys(host.players).map(function (k) { return host.players[k]; });
+      }
+      function hostStateMsg() {
+        return {
+          t: "state", phase: host.phase, round: host.round,
+          startAt: host.startAt, duration: host.duration,
+          players: hostPlayersArray(), ts: Date.now()
+        };
+      }
+      function hostBroadcast(retained) {
+        if (!host) return;
+        var msg = hostStateMsg();
+        if (host.mqtt && host.mqttOk) {
+          try {
+            host.mqtt.publish(TOPIC_PREFIX + host.room, JSON.stringify(msg),
+              { qos: retained ? 1 : 0, retain: !!retained });
+          } catch (e) {}
+        }
+        Object.keys(host.conns).forEach(function (k) {
+          try { host.conns[k].send(msg); } catch (e) {}
+        });
+      }
+      function hostSendTo(pid, msg) {
+        if (host.mqtt && host.mqttOk) {
+          try { host.mqtt.publish(TOPIC_PREFIX + host.room, JSON.stringify(msg), { qos: 1 }); } catch (e) {}
+        }
+        Object.keys(host.conns).forEach(function (k) {
+          if (host.conns[k]._pid === pid) { try { host.conns[k].send(msg); } catch (e) {} }
+        });
+      }
+      function hostHandle(msg, conn) {
+        if (!host || !msg || typeof msg !== "object") return;
+        if (msg.t === "join" && msg.pid && msg.name) {
+          var name = String(msg.name).slice(0, 16);
+          if (!host.players[msg.pid]) host.players[msg.pid] = { pid: msg.pid, name: name, score: 0 };
+          else host.players[msg.pid].name = name;
+          if (conn) conn._pid = msg.pid;
+          hostSendTo(msg.pid, { t: "ack", pid: msg.pid });
+          if (conn) { try { conn.send(hostStateMsg()); } catch (e) {} }
+          else hostBroadcast(false);
+          hostRender();
+        } else if (msg.t === "score" && msg.pid && host.players[msg.pid]) {
+          if (msg.round !== host.round) return;
+          var s = Math.max(0, Math.floor(Number(msg.score) || 0));
+          var increased = s > host.players[msg.pid].score;
+          if (increased) host.players[msg.pid].score = s;
+          if (host.phase === "playing" || host.phase === "countdown") hostRender();
+          else if (host.phase === "finished" && increased) {
+            /* Late final counts still update the announced result. */
+            hostRender();
+            hostBroadcast(true);
+          }
+        }
+      }
+      function hostSetStatus() {
+        $("host-status-mqtt").classList.toggle("on", !!(host && host.mqttOk));
+        $("host-status-peer").classList.toggle("on", !!(host && host.peerOk));
+      }
+      function hostStartTransports() {
+        if (typeof mqtt !== "undefined") {
+          var client = mqtt.connect(BROKER, {
+            clientId: "muse-renda-host-" + randId(),
+            reconnectPeriod: 2500, connectTimeout: 9000, clean: true
+          });
+          host.mqtt = client;
+          client.on("connect", function () {
+            if (!host || host.mqtt !== client) return;
+            host.mqttOk = true; hostSetStatus();
+            client.subscribe(TOPIC_PREFIX + host.room, { qos: 1 }, function () { hostBroadcast(true); });
+          });
+          client.on("message", function (topic, payload) {
+            try { hostHandle(JSON.parse(payload.toString()), null); } catch (e) {}
+          });
+          client.on("close", function () { if (host && host.mqtt === client) { host.mqttOk = false; hostSetStatus(); } });
+          client.on("error", function () { if (host && host.mqtt === client) { host.mqttOk = false; hostSetStatus(); } });
+        }
+        if (typeof Peer !== "undefined") {
+          var peer = new Peer(PEER_PREFIX + host.room);
+          host.peer = peer;
+          peer.on("open", function () {
+            if (!host || host.peer !== peer) return;
+            host.peerOk = true; hostSetStatus();
+          });
+          peer.on("connection", function (conn) {
+            if (!host) return;
+            host.conns[conn.connectionId] = conn;
+            conn.on("data", function (data) { hostHandle(data, conn); });
+            conn.on("close", function () { if (host) delete host.conns[conn.connectionId]; });
+            conn.on("error", function () { if (host) delete host.conns[conn.connectionId]; });
+          });
+          peer.on("error", function (err) {
+            if (!host || host.peer !== peer) return;
+            host.peerOk = false; hostSetStatus();
+            if (err && err.type === "unavailable-id" && host.phase === "lobby" &&
+                Object.keys(host.players).length === 0) {
+              var old = host;
+              hostCleanupTransports(old);
+              host = newHostState(randCode());
+              host.duration = old.duration;
+              $("host-room-code").textContent = host.room;
+              $("qr-overlay-code").textContent = host.room;
+              hostUpdateQr();
+              hostStartTransports();
+              hostRender();
+            }
+          });
+          peer.on("disconnected", function () {
+            if (host && host.peer === peer && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} }
+          });
+        }
+        hostSetStatus();
+      }
+      function hostCleanupTransports(h) {
+        h.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+        if (h.mqtt) { try { h.mqtt.end(true); } catch (e) {} }
+        Object.keys(h.conns).forEach(function (k) { try { h.conns[k].close(); } catch (e) {} });
+        if (h.peer) { try { h.peer.destroy(); } catch (e) {} }
+      }
+      function hostRender() {
+        if (!host) return;
+        var players = hostPlayersArray();
+        $("host-count").textContent = String(players.length);
+        var chips = $("host-chips");
+        chips.innerHTML = "";
+        players.forEach(function (p) {
+          var c = document.createElement("span");
+          c.className = "chip"; c.textContent = p.name;
+          chips.appendChild(c);
+        });
+        $("host-lobby").classList.toggle("hidden", host.phase !== "lobby");
+        $("host-live").classList.toggle("hidden", !(host.phase === "countdown" || host.phase === "playing"));
+        $("host-result").classList.toggle("hidden", host.phase !== "finished");
+        var total = players.reduce(function (sum, p) { return sum + (p.score || 0); }, 0);
+        $("host-total-live").textContent = String(total);
+        $("host-total-final").textContent = String(total);
+        if (host.phase === "lobby") {
+          $("host-phase").textContent = "参加者を待っています";
+        } else if (host.phase === "countdown" || host.phase === "playing") {
+          renderRankList($("host-rank-live"), players, null);
+        } else if (host.phase === "finished") {
+          var sorted = sortedPlayers(players);
+          $("host-phase").textContent = sorted.length ? "優勝は " + sorted[0].name + " さん！" : "結果発表";
+          renderPodium($("host-podium"), players);
+          renderRankList($("host-rank-final"), players, null);
+        }
+      }
+      function hostTickPhase() {
+        if (!host) return;
+        var now = Date.now();
+        if (host.phase === "countdown") {
+          var remain = Math.min(3, Math.ceil((host.startAt - now) / 1000));
+          $("host-phase").innerHTML = "";
+          var s1 = document.createElement("span");
+          s1.textContent = "まもなく開始… ";
+          var s2 = document.createElement("span");
+          s2.className = "timer-num"; s2.textContent = String(Math.max(remain, 0));
+          $("host-phase").appendChild(s1); $("host-phase").appendChild(s2);
+          showCountdown(host.startAt);
+        } else if (host.phase === "playing") {
+          var left = Math.max(0, (host.startAt + host.duration * 1000 - now) / 1000);
+          $("host-phase").innerHTML = "";
+          var a = document.createElement("span"); a.textContent = "連打中！ 残り ";
+          var b = document.createElement("span");
+          b.className = "timer-num"; b.textContent = left.toFixed(1);
+          var c = document.createElement("span"); c.textContent = " 秒";
+          $("host-phase").appendChild(a); $("host-phase").appendChild(b); $("host-phase").appendChild(c);
+          hideCountdown();
+        }
+      }
+      function hostStartGame() {
+        if (!host || host.phase !== "lobby") return;
+        ensureAudio();
+        Object.keys(host.players).forEach(function (k) { host.players[k].score = 0; });
+        host.phase = "countdown";
+        host.startAt = Date.now() + 3500;
+        hostBroadcast(true);
+        hostRender(); hostTickPhase();
+        var tick = setInterval(function () {
+          if (!host) { clearInterval(tick); return; }
+          hostTickPhase();
+          if (host.phase === "playing") { hostBroadcast(false); hostRender(); }
+        }, 400);
+        host.timers.push(tick);
+        host.timers.push(setTimeout(function () {
+          if (!host) return;
+          host.phase = "playing";
+          beep(880, 0.35);
+          hostBroadcast(true); hostRender(); hostTickPhase();
+        }, 3500));
+        host.timers.push(setTimeout(function () {
+          if (!host) return;
+          beep(660, 0.25); beep(880, 0.25, 0.22); beep(1320, 0.5, 0.44);
+          setTimeout(function () {
+            if (!host) return;
+            clearInterval(tick);
+            host.phase = "finished";
+            hostBroadcast(true);
+            hostRender();
+            confetti();
+          }, 1800);
+          hostBroadcast(false);
+        }, 3500 + host.duration * 1000));
+        beep(440, 0.15, 0.5); beep(440, 0.15, 1.5); beep(440, 0.15, 2.5);
+      }
+      function hostAgain() {
+        if (!host) return;
+        host.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+        host.timers = [];
+        host.round += 1;
+        host.phase = "lobby";
+        host.startAt = 0;
+        Object.keys(host.players).forEach(function (k) { host.players[k].score = 0; });
+        hideCountdown();
+        hostBroadcast(true);
+        hostRender();
+      }
+      function hostUpdateQr() {
+        var box = $("host-qr-box");
+        var val = $("host-url").value.trim();
+        host.joinUrl = "";
+        $("btn-copy-join").disabled = true;
+        box.innerHTML = "";
+        var empty = document.createElement("div");
+        empty.className = "qr-empty";
+        if (!val) {
+          empty.textContent = "下にこのページの公開リンクを貼ると、参加用QRコードが表示されます";
+          box.appendChild(empty);
+          return;
+        }
+        var url;
+        try {
+          url = new URL(val);
+          if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("bad");
+        } catch (e) {
+          empty.textContent = "リンクの形式を確認してください（https:// から始まる公開リンク）";
+          box.appendChild(empty);
+          return;
+        }
+        url.searchParams.set("room", host.room);
+        host.joinUrl = url.toString();
+        $("btn-copy-join").disabled = false;
+        if (typeof qrcode === "undefined") {
+          empty.textContent = "QRコード生成ライブラリを読み込めませんでした。参加用リンクをコピーして配ってください。";
+          box.appendChild(empty);
+          return;
+        }
+        try {
+          var qr = qrcode(0, "M");
+          qr.addData(host.joinUrl);
+          qr.make();
+          box.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 8, scalable: true });
+        } catch (e) {
+          empty.textContent = "QRコードを作れませんでした。リンクが長すぎる可能性があります。";
+          box.appendChild(empty);
+        }
+      }
+      function startHost() {
+        ensureAudio();
+        host = newHostState(randCode());
+        $("host-room-code").textContent = host.room;
+        $("qr-overlay-code").textContent = host.room;
+        document.querySelectorAll("#host-duration button").forEach(function (b) {
+          b.setAttribute("aria-pressed", b.dataset.sec === "10" ? "true" : "false");
+        });
+        show("screen-host");
+        hostUpdateQr();
+        hostStartTransports();
+        hostRender();
+      }
+      function closeHost() {
+        if (host) {
+          if (host.mqtt && host.mqttOk) {
+            try {
+              host.mqtt.publish(TOPIC_PREFIX + host.room,
+                JSON.stringify({ t: "state", phase: "closed", round: host.round, players: [] }),
+                { qos: 1, retain: true });
+            } catch (e) {}
+          }
+          var h = host; host = null;
+          setTimeout(function () { hostCleanupTransports(h); }, 300);
+        }
+        hideCountdown();
+        show("screen-home");
+      }
+
+      /* ================= PLAYER ================= */
+      var player = null;
+      function newPlayerState(name, room) {
+        return {
+          pid: randId(), name: name, room: room,
+          transport: null, mqtt: null, peer: null, conn: null,
+          hostSeen: false, joinTimer: null, fallbackTimer: null, attempts: 0,
+          phase: "waiting", round: 0, startAt: 0, duration: 10,
+          count: 0, lastSent: 0, sendTimer: null, uiTimer: null,
+          players: [], finishedRound: -1, left: false
+        };
+      }
+      function playerSetStatus(text, on) {
+        var el = $("player-status");
+        el.classList.toggle("on", !!on);
+        el.innerHTML = "";
+        var dot = document.createElement("span"); dot.className = "dot";
+        el.appendChild(dot);
+        el.appendChild(document.createTextNode(text));
+      }
+      function playerSend(msg, qos) {
+        if (!player || player.left) return;
+        if (player.transport === "mqtt" && player.mqtt) {
+          try { player.mqtt.publish(TOPIC_PREFIX + player.room, JSON.stringify(msg), { qos: qos || 0 }); } catch (e) {}
+        } else if (player.transport === "peer" && player.conn && player.conn.open) {
+          try { player.conn.send(msg); } catch (e) {}
+        }
+      }
+      function playerSendJoin() {
+        playerSend({ t: "join", pid: player.pid, name: player.name }, 1);
+      }
+      function playerSendScore(final) {
+        playerSend({ t: "score", pid: player.pid, round: player.round, score: player.count, final: !!final }, final ? 1 : 0);
+        player.lastSent = Date.now();
+      }
+      function playerShowCount() {
+        var n = player ? player.count : 0;
+        $("player-count").textContent = String(n);
+        $("player-tap-count").textContent = n + " 回";
+      }
+      function playerHandle(msg) {
+        if (!player || player.left || !msg || typeof msg !== "object") return;
+        if (msg.t === "ack" && msg.pid === player.pid) {
+          player.hostSeen = true;
+          clearTimeout(player.fallbackTimer);
+          playerSetStatus("接続済み", true);
+          return;
+        }
+        if (msg.t !== "state") return;
+        if (msg.phase === "closed") {
+          playerSetStatus("部屋が閉じられました", false);
+          return;
+        }
+        player.hostSeen = true;
+        clearTimeout(player.fallbackTimer);
+        playerSetStatus("接続済み", true);
+        if (Array.isArray(msg.players)) player.players = msg.players;
+        if (msg.round !== player.round) {
+          player.round = msg.round;
+          player.count = 0;
+          player.finishedRound = -1;
+          playerShowCount();
+        }
+        player.startAt = msg.startAt || 0;
+        player.duration = msg.duration || 10;
+        playerApplyPhase(msg.phase);
+      }
+      function playerApplyPhase(phase) {
+        if (!player) return;
+        player.phase = phase;
+        $("player-waiting").classList.toggle("hidden", phase !== "lobby");
+        $("player-playing").classList.toggle("hidden", !(phase === "countdown" || phase === "playing"));
+        $("player-result").classList.toggle("hidden", phase !== "finished");
+        if (phase === "lobby") {
+          hideCountdown();
+          $("player-wait-count").textContent = String(player.players.length);
+        } else if (phase === "countdown") {
+          showCountdown(player.startAt);
+          playerStartUiLoop();
+        } else if (phase === "playing") {
+          hideCountdown();
+          playerStartUiLoop();
+        } else if (phase === "finished") {
+          hideCountdown();
+          playerStopUiLoop();
+          playerSendScore(true);
+          var sorted = renderRankList($("player-rank-final"), player.players, player.pid);
+          renderPodium($("player-podium"), player.players);
+          var myIdx = -1;
+          sorted.forEach(function (p, i) { if (p.pid === player.pid) myIdx = i; });
+          var mine = player.players.filter(function (p) { return p.pid === player.pid; })[0];
+          var myScore = Math.max(mine ? mine.score : 0, player.count);
+          $("player-result-title").textContent =
+            myIdx === 0 ? "優勝！" : (myIdx > 0 ? (myIdx + 1) + "位でした" : "結果発表");
+          $("player-result-count").textContent = String(myScore);
+          if (player.finishedRound !== player.round) {
+            player.finishedRound = player.round;
+            if (navigator.vibrate) navigator.vibrate(120);
+            if (myIdx >= 0 && myIdx < 3) confetti();
+          }
+        }
+      }
+      function playerStartUiLoop() {
+        if (player.uiTimer) return;
+        player.uiTimer = setInterval(function () {
+          if (!player || player.left) return;
+          var now = Date.now();
+          if (player.phase === "countdown") {
+            showCountdown(player.startAt);
+            if (now >= player.startAt) { player.phase = "playing"; hideCountdown(); beep(880, 0.35); }
+          }
+          if (player.phase === "playing") {
+            var end = player.startAt + player.duration * 1000;
+            var left = Math.max(0, (end - now) / 1000);
+            $("player-time-left").textContent = left.toFixed(1);
+            $("player-time-fill").style.width = (left / player.duration * 100) + "%";
+            var sorted = sortedPlayers(player.players);
+            var idx = -1;
+            sorted.forEach(function (p, i) { if (p.pid === player.pid) idx = i; });
+            $("player-my-rank").textContent = idx >= 0
+              ? " ／ 現在 " + (idx + 1) + "位（1位は " + sorted[0].score + " 回）" : "";
+            if (now >= end && player.finishedRound !== player.round) {
+              player.finishedRound = player.round;
+              playerSendScore(true);
+              setTimeout(function () { if (player && !player.left) playerSendScore(true); }, 600);
+              setTimeout(function () { if (player && !player.left) playerSendScore(true); }, 1400);
+              beep(660, 0.25); beep(880, 0.25, 0.22);
+              if (navigator.vibrate) navigator.vibrate(120);
+              $("player-time-left").textContent = "0.0";
+              $("player-my-rank").textContent = " ／ 集計中…";
+            }
+          }
+        }, 100);
+      }
+      function playerStopUiLoop() {
+        if (player && player.uiTimer) { clearInterval(player.uiTimer); player.uiTimer = null; }
+      }
+      function playerTeardownTransport() {
+        if (!player) return;
+        clearInterval(player.joinTimer); player.joinTimer = null;
+        clearTimeout(player.fallbackTimer); player.fallbackTimer = null;
+        if (player.mqtt) { try { player.mqtt.end(true); } catch (e) {} player.mqtt = null; }
+        if (player.conn) { try { player.conn.close(); } catch (e) {} player.conn = null; }
+        if (player.peer) { try { player.peer.destroy(); } catch (e) {} player.peer = null; }
+        player.transport = null;
+      }
+      function playerConnectMqtt() {
+        if (!player || player.left) return;
+        if (typeof mqtt === "undefined") { playerConnectPeer(); return; }
+        player.transport = "mqtt";
+        playerSetStatus("接続中…（MQTT）", false);
+        var client = mqtt.connect(BROKER, {
+          clientId: "muse-renda-p-" + randId(),
+          reconnectPeriod: 2500, connectTimeout: 9000, clean: true
+        });
+        player.mqtt = client;
+        client.on("connect", function () {
+          if (!player || player.mqtt !== client) return;
+          client.subscribe(TOPIC_PREFIX + player.room, { qos: 1 }, function () { playerSendJoin(); });
+        });
+        client.on("message", function (topic, payload) {
+          try { playerHandle(JSON.parse(payload.toString())); } catch (e) {}
+        });
+        client.on("error", function () {});
+        player.joinTimer = setInterval(function () {
+          if (player && !player.hostSeen) playerSendJoin();
+        }, 1800);
+        player.fallbackTimer = setTimeout(function () {
+          if (player && !player.left && !player.hostSeen) {
+            playerTeardownTransport();
+            player.attempts += 1;
+            if (player.attempts < 4) playerConnectPeer();
+            else playerSetStatus("部屋に接続できません。部屋コードと主催者画面を確認してください", false);
+          }
+        }, 9000);
+      }
+      function playerConnectPeer() {
+        if (!player || player.left) return;
+        if (typeof Peer === "undefined") {
+          playerSetStatus("接続できませんでした。通信環境を確認して再参加してください", false);
+          return;
+        }
+        player.transport = "peer";
+        playerSetStatus("接続中…（PeerJS）", false);
+        var peer = new Peer();
+        player.peer = peer;
+        peer.on("open", function () {
+          if (!player || player.peer !== peer) return;
+          var conn = peer.connect(PEER_PREFIX + player.room, { reliable: true });
+          player.conn = conn;
+          conn.on("open", function () { playerSendJoin(); });
+          conn.on("data", function (data) { playerHandle(data); });
+          conn.on("close", function () {
+            if (player && !player.left && player.hostSeen) {
+              player.hostSeen = false;
+              playerSetStatus("再接続中…", false);
+              playerTeardownTransport();
+              playerConnectMqtt();
+            }
+          });
+          conn.on("error", function () {});
+        });
+        peer.on("error", function (err) {
+          if (!player || player.peer !== peer || player.left) return;
+          if (!player.hostSeen) {
+            playerTeardownTransport();
+            player.attempts += 1;
+            if (player.attempts < 4) {
+              playerSetStatus("部屋が見つかりません。再試行中…", false);
+              setTimeout(function () { if (player && !player.left) playerConnectMqtt(); }, 1500);
+            } else {
+              playerSetStatus("部屋に接続できません。部屋コードと主催者画面を確認してください", false);
+            }
+          }
+        });
+        player.joinTimer = setInterval(function () {
+          if (player && !player.hostSeen && player.conn && player.conn.open) playerSendJoin();
+        }, 1800);
+        player.fallbackTimer = setTimeout(function () {
+          if (player && !player.left && !player.hostSeen) {
+            playerTeardownTransport();
+            player.attempts += 1;
+            if (player.attempts < 4) playerConnectMqtt();
+            else playerSetStatus("部屋に接続できません。部屋コードと主催者画面を確認してください", false);
+          }
+        }, 12000);
+      }
+      function startPlayer() {
+        var name = $("player-name").value.trim();
+        var room = $("player-code").value.trim().toUpperCase();
+        var err = $("player-join-err");
+        if (!name) { err.textContent = "名前を入れてください。"; err.classList.remove("hidden"); return; }
+        if (!/^[A-Z0-9]{6}$/.test(room)) { err.textContent = "部屋コードは6文字です。主催者画面のコードを確認してください。"; err.classList.remove("hidden"); return; }
+        err.classList.add("hidden");
+        ensureAudio();
+        player = newPlayerState(name, room);
+        playerShowCount();
+        $("player-my-name").textContent = name;
+        $("player-join-card").classList.add("hidden");
+        $("player-game-card").classList.remove("hidden");
+        playerApplyPhase("lobby");
+        playerConnectPeer();
+      }
+      function leavePlayer() {
+        if (player) {
+          player.left = true;
+          playerStopUiLoop();
+          playerTeardownTransport();
+          player = null;
+        }
+        hideCountdown();
+        $("player-game-card").classList.add("hidden");
+        $("player-join-card").classList.remove("hidden");
+        show("screen-home");
+      }
+
+      /* ---------- countdown overlay ---------- */
+      var countdownTimer = null, countdownBeeped = {};
+      function showCountdown(startAt) {
+        var overlay = $("countdown-overlay");
+        overlay.classList.remove("hidden");
+        if (countdownTimer) return;
+        countdownBeeped = {};
+        countdownTimer = setInterval(function () {
+          var remainMs = startAt - Date.now();
+          if (remainMs <= 0) { hideCountdown(); return; }
+          var n = Math.min(3, Math.ceil(remainMs / 1000));
+          $("countdown-num").textContent = String(n);
+          if (!countdownBeeped[n] && n <= 3) { countdownBeeped[n] = true; beep(440, 0.15); }
+        }, 80);
+        var n0 = Math.min(3, Math.ceil((startAt - Date.now()) / 1000));
+        $("countdown-num").textContent = String(Math.max(n0, 1));
+      }
+      function hideCountdown() {
+        $("countdown-overlay").classList.add("hidden");
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      }
+
+      /* ---------- tap ---------- */
+      var tapBtn = $("btn-tap");
+      tapBtn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        if (!player || player.left) return;
+        var now = Date.now();
+        if (now < player.startAt || now > player.startAt + player.duration * 1000) return;
+        player.count += 1;
+        playerShowCount();
+        tossBouquet();
+        tapBtn.classList.add("hit");
+        setTimeout(function () { tapBtn.classList.remove("hit"); }, 60);
+        if (now - player.lastSent >= 200) playerSendScore(false);
+        else if (!player.sendTimer) {
+          player.sendTimer = setTimeout(function () {
+            player.sendTimer = null;
+            if (player && !player.left) playerSendScore(false);
+          }, 220);
+        }
+      });
+      tapBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+      /* ================= TEST (single device, no network) ================= */
+      var TEST_BOT_NAMES = ["あおい", "ゆうた", "みさき", "けん", "さくら"];
+      var test = null;
+      function newTestState() {
+        return {
+          phase: "lobby", duration: 10, startAt: 0, count: 0,
+          me: { pid: "me", name: "あなた", score: 0 },
+          bots: TEST_BOT_NAMES.map(function (name, i) {
+            return {
+              pid: "bot" + i, name: name + "（テスト）", score: 0,
+              rate: 3.6 + Math.random() * 4.6, phase: Math.random() * Math.PI * 2
+            };
+          }),
+          timers: [], uiTimer: null
+        };
+      }
+      function testPlayers() { return [test.me].concat(test.bots); }
+      function testBotScoreAt(bot, elapsedSec) {
+        if (elapsedSec <= 0) return 0;
+        var wobble = Math.sin(elapsedSec * 1.7 + bot.phase) * 1.6;
+        return Math.max(bot.score, Math.round(bot.rate * elapsedSec + wobble));
+      }
+      function testUpdateBots(now) {
+        var elapsed = Math.min(test.duration, Math.max(0, (now - test.startAt) / 1000));
+        test.bots.forEach(function (b) { b.score = testBotScoreAt(b, elapsed); });
+      }
+      function testClearTimers() {
+        if (!test) return;
+        test.timers.forEach(function (t) { clearTimeout(t); });
+        test.timers = [];
+        if (test.uiTimer) { clearInterval(test.uiTimer); test.uiTimer = null; }
+      }
+      function testShowCount() {
+        $("test-count-num").textContent = String(test ? test.count : 0);
+        $("test-tap-count").textContent = (test ? test.count : 0) + " 回";
+      }
+      function testRenderLobby() {
+        var name = $("test-name").value.trim() || "あなた";
+        test.me.name = name;
+        $("test-count").textContent = String(testPlayers().length);
+        var chips = $("test-chips");
+        chips.innerHTML = "";
+        testPlayers().forEach(function (p) {
+          var c = document.createElement("span");
+          c.className = "chip"; c.textContent = p.name;
+          chips.appendChild(c);
+        });
+      }
+      function testRenderLive() {
+        test.me.score = test.count;
+        var players = testPlayers();
+        var total = players.reduce(function (s, p) { return s + p.score; }, 0);
+        $("test-total-live").textContent = String(total);
+        var sorted = renderRankList($("test-rank-live"), players, "me");
+        var idx = -1;
+        sorted.forEach(function (p, i) { if (p.pid === "me") idx = i; });
+        $("test-my-rank").textContent = idx >= 0
+          ? " ／ 現在 " + (idx + 1) + "位（1位は " + sorted[0].score + " 回）" : "";
+      }
+      function testApplyPhase(phase) {
+        test.phase = phase;
+        $("test-lobby").classList.toggle("hidden", phase !== "lobby");
+        $("test-playing").classList.toggle("hidden", !(phase === "countdown" || phase === "playing"));
+        $("test-result").classList.toggle("hidden", phase !== "finished");
+      }
+      function testFinish() {
+        if (!test || test.phase === "finished") return;
+        testClearTimers();
+        hideCountdown();
+        testUpdateBots(test.startAt + test.duration * 1000);
+        test.me.score = test.count;
+        testApplyPhase("finished");
+        var players = testPlayers();
+        var total = players.reduce(function (s, p) { return s + p.score; }, 0);
+        $("test-total-final").textContent = String(total);
+        var sorted = renderRankList($("test-rank-final"), players, "me");
+        renderPodium($("test-podium"), players);
+        var idx = -1;
+        sorted.forEach(function (p, i) { if (p.pid === "me") idx = i; });
+        $("test-result-title").textContent =
+          idx === 0 ? "優勝！" : (idx > 0 ? (idx + 1) + "位でした" : "結果発表");
+        $("test-result-count").textContent = String(test.count);
+        beep(660, 0.25); beep(880, 0.25, 0.22); beep(1320, 0.5, 0.44);
+        if (navigator.vibrate) navigator.vibrate(120);
+        if (idx >= 0 && idx < 3) confetti();
+      }
+      function testStartGame() {
+        if (!test || test.phase !== "lobby") return;
+        ensureAudio();
+        test.me.name = $("test-name").value.trim() || "あなた";
+        test.count = 0;
+        test.me.score = 0;
+        test.bots.forEach(function (b) {
+          b.score = 0;
+          b.rate = 3.6 + Math.random() * 4.6;
+          b.phase = Math.random() * Math.PI * 2;
+        });
+        testShowCount();
+        test.startAt = Date.now() + 3500;
+        testApplyPhase("countdown");
+        testRenderLive();
+        showCountdown(test.startAt);
+        var lastBotTick = 0;
+        test.uiTimer = setInterval(function () {
+          if (!test) return;
+          var now = Date.now();
+          if (test.phase === "countdown") {
+            showCountdown(test.startAt);
+            if (now >= test.startAt) {
+              test.phase = "playing";
+              hideCountdown();
+              beep(880, 0.35);
+              lastBotTick = now;
+            }
+          }
+          if (test.phase === "playing") {
+            var end = test.startAt + test.duration * 1000;
+            var left = Math.max(0, (end - now) / 1000);
+            $("test-time-left").textContent = left.toFixed(1);
+            $("test-time-fill").style.width = (left / test.duration * 100) + "%";
+            if (now - lastBotTick >= 100) {
+              lastBotTick = now;
+              testUpdateBots(now);
+              testRenderLive();
+            }
+            if (now >= end) testFinish();
+          }
+        }, 50);
+        /* Safety net if the tab was backgrounded past the end. */
+        test.timers.push(setTimeout(function () {
+          if (test && (test.phase === "countdown" || test.phase === "playing")) testFinish();
+        }, 3500 + test.duration * 1000 + 400));
+      }
+      function testResetToLobby() {
+        if (!test) test = newTestState();
+        testClearTimers();
+        hideCountdown();
+        var duration = test.duration;
+        var name = test.me.name;
+        test = newTestState();
+        test.duration = duration;
+        test.me.name = name;
+        $("test-name").value = name;
+        document.querySelectorAll("#test-duration button").forEach(function (b) {
+          b.setAttribute("aria-pressed", Number(b.dataset.sec) === duration ? "true" : "false");
+        });
+        test.count = 0;
+        testShowCount();
+        $("test-time-left").textContent = duration.toFixed(1);
+        $("test-time-fill").style.width = "100%";
+        $("test-my-rank").textContent = "";
+        testApplyPhase("lobby");
+        testRenderLobby();
+      }
+      function startTest() {
+        ensureAudio();
+        test = newTestState();
+        testResetToLobby();
+        show("screen-test");
+      }
+      function leaveTest() {
+        if (test) { testClearTimers(); test = null; }
+        hideCountdown();
+        show("screen-home");
+      }
+      var testTapBtn = $("btn-test-tap");
+      testTapBtn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        if (!test) return;
+        var now = Date.now();
+        if (now < test.startAt || now > test.startAt + test.duration * 1000) return;
+        test.count += 1;
+        testShowCount();
+        tossBouquet();
+        testTapBtn.classList.add("hit");
+        setTimeout(function () { testTapBtn.classList.remove("hit"); }, 60);
+      });
+      testTapBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+      /* ---------- wiring ---------- */
+      $("btn-role-host").addEventListener("click", startHost);
+      $("btn-role-player").addEventListener("click", function () {
+        show("screen-player");
+        $("player-name").focus();
+      });
+      $("btn-role-test").addEventListener("click", startTest);
+      $("btn-test-start").addEventListener("click", testStartGame);
+      $("btn-test-again").addEventListener("click", testResetToLobby);
+      $("btn-test-back").addEventListener("click", leaveTest);
+      $("btn-test-sound").addEventListener("click", function () { soundToggle(this); });
+      $("test-name").addEventListener("input", function () { if (test && test.phase === "lobby") testRenderLobby(); });
+      document.querySelectorAll("#test-duration button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (!test) return;
+          test.duration = Number(b.dataset.sec);
+          document.querySelectorAll("#test-duration button").forEach(function (x) {
+            x.setAttribute("aria-pressed", x === b ? "true" : "false");
+          });
+        });
+      });
+      $("btn-player-back").addEventListener("click", function () { show("screen-home"); });
+      $("btn-player-join").addEventListener("click", startPlayer);
+      $("btn-player-leave").addEventListener("click", leavePlayer);
+      $("player-name").addEventListener("keydown", function (e) { if (e.key === "Enter") startPlayer(); });
+      $("player-code").addEventListener("keydown", function (e) { if (e.key === "Enter") startPlayer(); });
+      $("btn-host-start").addEventListener("click", hostStartGame);
+      $("btn-host-again").addEventListener("click", hostAgain);
+      $("btn-host-close").addEventListener("click", closeHost);
+      $("btn-host-sound").addEventListener("click", function () { soundToggle(this); });
+      $("btn-player-sound").addEventListener("click", function () { soundToggle(this); });
+      $("host-url").addEventListener("input", function () { if (host) hostUpdateQr(); });
+      document.querySelectorAll("#host-duration button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (!host) return;
+          host.duration = Number(b.dataset.sec);
+          document.querySelectorAll("#host-duration button").forEach(function (x) {
+            x.setAttribute("aria-pressed", x === b ? "true" : "false");
+          });
+        });
+      });
+      $("btn-copy-join").addEventListener("click", function () {
+        if (!host || !host.joinUrl) return;
+        var btn = this;
+        function done() { btn.textContent = "コピーしました"; setTimeout(function () { btn.textContent = "参加用リンクをコピー"; }, 1800); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(host.joinUrl).then(done, function () {});
+        }
+      });
+      $("host-qr-box").addEventListener("click", function () {
+        if (!host || !host.joinUrl || typeof qrcode === "undefined") return;
+        try {
+          var qr = qrcode(0, "M");
+          qr.addData(host.joinUrl);
+          qr.make();
+          $("qr-big").innerHTML = qr.createSvgTag({ cellSize: 12, margin: 12, scalable: true });
+          $("qr-overlay-code").textContent = host.room;
+          $("qr-overlay").classList.remove("hidden");
+        } catch (e) {}
+      });
+      $("qr-overlay").addEventListener("click", function () { this.classList.add("hidden"); });
+
+      /* QR join: ?room=XXXXXX opens the player form prefilled */
+      (function init() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var room = (params.get("room") || "").toUpperCase();
+          if (/^[A-Z0-9]{6}$/.test(room)) {
+            $("player-code").value = room;
+            show("screen-player");
+            $("player-name").focus();
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </body>
+</html>
